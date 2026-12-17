@@ -28,7 +28,7 @@ React browser app
 Express API ── Mongoose Task model ── MongoDB
 ```
 
-The client uses `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/:id`, and `DELETE /api/tasks/:id`. The server validates allowed fields before writing and maps malformed input, Mongoose validation failures, invalid IDs, and missing records to explicit HTTP responses.
+The client uses `GET /api/tasks`, `POST /api/tasks`, `PATCH /api/tasks/:id`, and `DELETE /api/tasks/:id`. The server validates allowed fields before writing and maps malformed JSON, oversized request bodies (413), unsupported JSON charsets or encodings (415), Mongoose validation failures, invalid IDs, and missing records to explicit HTTP responses.
 
 ## Requirements
 

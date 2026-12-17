@@ -63,6 +63,18 @@ export function createApp(Task) {
   app.use((error, _request, response, next) => {
     if (response.headersSent) return next(error)
 
+    if (error.type === 'entity.too.large') {
+      return response.status(413).json({ error: 'Request body must be 16 KB or smaller.' })
+    }
+
+    if (error.type === 'charset.unsupported') {
+      return response.status(415).json({ error: 'Request body charset is not supported.' })
+    }
+
+    if (error.type === 'encoding.unsupported') {
+      return response.status(415).json({ error: 'Request body encoding is not supported.' })
+    }
+
     if (error instanceof SyntaxError && 'body' in error) {
       return response.status(400).json({ error: 'Request body must contain valid JSON.' })
     }

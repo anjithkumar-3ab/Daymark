@@ -75,6 +75,31 @@ test('rejects invalid input and unknown fields without writing a task', async ()
   assert.equal(await Task.countDocuments(), 0)
 })
 
+test('returns client errors for oversized bodies and unsupported JSON charset or encoding', async () => {
+  await request(app)
+    .post('/api/tasks')
+    .send({ title: 'x'.repeat(17_000) })
+    .expect(413)
+    .expect(({ body }) => assert.match(body.error, /16 KB/i))
+
+  await request(app)
+    .post('/api/tasks')
+    .set('Content-Type', 'application/json; charset=iso-8859-1')
+    .send('{"title":"Test"}')
+    .expect(415)
+    .expect(({ body }) => assert.match(body.error, /charset/i))
+
+  await request(app)
+    .post('/api/tasks')
+    .set('Content-Type', 'application/json')
+    .set('Content-Encoding', 'compress')
+    .send(Buffer.from('{"title":"Test"}'))
+    .expect(415)
+    .expect(({ body }) => assert.match(body.error, /encoding/i))
+
+  assert.equal(await Task.countDocuments(), 0)
+})
+
 test('rejects malformed IDs and reports missing tasks', async () => {
   await request(app).patch('/api/tasks/not-an-id').send({ completed: true }).expect(400)
   await request(app).delete('/api/tasks/0123456789abcdef01234567').expect(404)
