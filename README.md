@@ -45,6 +45,8 @@ npm run setup
 
 This installs the React/Vite dependencies and the API/test dependencies.
 
+On Windows, you can run `setup.bat` from File Explorer instead.
+
 ## Run the demo
 
 ```sh
@@ -52,6 +54,8 @@ npm run demo
 ```
 
 Open [http://localhost:5173](http://localhost:5173). The demo starts the API with sample tasks in an in-memory MongoDB. Its data is temporary and is discarded when the process stops. The first run may download a MongoDB test binary.
+
+On Windows, launch `start.bat` after setup to start the same seeded demo. Keep its console open while using the app; press `Ctrl+C` to stop it.
 
 ## Run with persistent MongoDB
 
