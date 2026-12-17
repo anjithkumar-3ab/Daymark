@@ -9,7 +9,7 @@ Daymark is a calm, single-board planner for turning a busy day into a few manage
 - Search by task title, category, or description and sort by due date.
 - Complete and delete tasks, with live summary counts.
 - Validate input in both the API and MongoDB schema; show actionable API and connectivity errors.
-- Responsive layout, keyboard shortcut (`N`) for a new task, and accessible form labels.
+- Responsive layout down to 320 CSS pixels, keyboard shortcut (`N`) for a new task, accessible mobile filter names, and a task dialog that contains and restores keyboard focus.
 - Run a seeded demo using a temporary in-memory MongoDB, or connect to a persistent local/Atlas database.
 
 ## Technology
@@ -98,6 +98,7 @@ CodeZero was not used for any implementation work that I can verify. A prompt wa
 - The API model, routes, and validation are covered by the API test suite.
 - The frontend was exercised in a browser for task creation, search, today/upcoming/completed filters, completion, and deletion.
 - Lint, production build, and the API dependency audit were run locally.
+- The accessibility updates were linted and built; no screen-reader session or automated WCAG scan was performed.
 
 ## Known limitations
 

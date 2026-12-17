@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
@@ -92,6 +92,26 @@ function App() {
   const [notice, setNotice] = useState('')
   const [busyTaskId, setBusyTaskId] = useState('')
   const [sortOrder, setSortOrder] = useState('asc')
+  const composerOpenerRef = useRef(null)
+  const newTaskButtonRef = useRef(null)
+
+  function openComposer() {
+    const activeElement = document.activeElement
+    composerOpenerRef.current = activeElement instanceof HTMLElement && activeElement !== document.body
+      ? activeElement
+      : newTaskButtonRef.current
+    setComposerOpen(true)
+  }
+
+  function closeComposer() {
+    setComposerOpen(false)
+    window.requestAnimationFrame(() => {
+      const opener = composerOpenerRef.current?.isConnected
+        ? composerOpenerRef.current
+        : newTaskButtonRef.current
+      opener?.focus()
+    })
+  }
 
   async function loadTasks() {
     try {
@@ -123,13 +143,13 @@ function App() {
 
   useEffect(() => {
     function handleKeyDown(event) {
-      if (event.key === 'Escape' && composerOpen) setComposerOpen(false)
+      if (event.key === 'Escape' && composerOpen) closeComposer()
 
       const target = event.target
       const isEditing = target instanceof HTMLElement
         && target.matches('input, textarea, select, [contenteditable="true"]')
       if (!composerOpen && event.key.toLowerCase() === 'n' && !isEditing) {
-        setComposerOpen(true)
+        openComposer()
       }
     }
 
@@ -186,7 +206,7 @@ function App() {
     setError('')
     const task = await createTask(taskInput)
     setTasks((currentTasks) => [task, ...currentTasks])
-    setComposerOpen(false)
+    closeComposer()
     setNotice('Task added to your day')
     window.setTimeout(() => setNotice(''), 2800)
   }
@@ -224,7 +244,7 @@ function App() {
   const filterLabel = filters.find((filter) => filter.id === activeFilter)?.label ?? 'All tasks'
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" inert={composerOpen}>
       <aside className="sidebar">
         <a className="brand" href="/" aria-label="Daymark home">
           <span className="brand-mark"><span /></span>
@@ -241,14 +261,16 @@ function App() {
         <nav className="main-nav" aria-label="Task filters">
           {filters.map(({ id, label, icon: Icon }) => (
             <button
+              aria-label={`${label}, ${pluralize(counts[id], 'task')}`}
+              aria-pressed={activeFilter === id}
               className={`nav-item ${activeFilter === id ? 'active' : ''}`}
               key={id}
               onClick={() => setActiveFilter(id)}
               type="button"
             >
-              <Icon size={17} strokeWidth={1.8} />
-              <span>{label}</span>
-              <span className="nav-count">{counts[id]}</span>
+              <Icon aria-hidden="true" size={17} strokeWidth={1.8} />
+              <span aria-hidden="true">{label}</span>
+              <span aria-hidden="true" className="nav-count">{counts[id]}</span>
             </button>
           ))}
         </nav>
@@ -309,7 +331,7 @@ function App() {
               <h1>{getGreeting()}<span className="greeting-dot">.</span></h1>
               <p className="welcome-copy">Make room for what matters today.</p>
             </div>
-            <button className="primary-button add-task-button" onClick={() => setComposerOpen(true)} type="button">
+            <button className="primary-button add-task-button" onClick={openComposer} ref={newTaskButtonRef} type="button">
               <Plus size={17} strokeWidth={2.2} />
               <span>New task</span>
               <kbd>N</kbd>
@@ -432,7 +454,7 @@ function App() {
                 <h3>{search ? 'Nothing matches that search' : activeFilter === 'completed' ? 'Your next win is waiting' : 'A little breathing room'}</h3>
                 <p>{search ? 'Try another word or clear your search.' : activeFilter === 'completed' ? 'Tasks you finish will find a home here.' : 'No tasks here just yet. Add one when you’re ready.'}</p>
                 {!search && activeFilter !== 'completed' && (
-                  <button className="text-button" onClick={() => setComposerOpen(true)} type="button">
+                  <button className="text-button" onClick={openComposer} type="button">
                     Add your first task <ArrowUpRight size={15} />
                   </button>
                 )}
@@ -455,7 +477,7 @@ function App() {
 
       {composerOpen && (
         <TaskComposer
-          onClose={() => setComposerOpen(false)}
+          onClose={closeComposer}
           onSubmit={handleCreateTask}
         />
       )}
@@ -473,6 +495,45 @@ function TaskComposer({ onClose, onSubmit }) {
   const [dueDate, setDueDate] = useState(getLocalDate())
   const [submitting, setSubmitting] = useState(false)
   const [formError, setFormError] = useState('')
+  const dialogRef = useRef(null)
+
+  useEffect(() => {
+    const dialog = dialogRef.current
+
+    function keepFocusInDialog(event) {
+      if (dialog && !dialog.contains(event.target)) {
+        const firstFocusable = dialog.querySelector('input:not([disabled]), button:not([disabled]), select:not([disabled]), textarea:not([disabled])')
+        firstFocusable?.focus()
+      }
+    }
+
+    document.addEventListener('focusin', keepFocusInDialog)
+    return () => document.removeEventListener('focusin', keepFocusInDialog)
+  }, [])
+
+  function handleDialogKeyDown(event) {
+    if (event.key !== 'Tab') return
+
+    const dialog = dialogRef.current
+    const focusableElements = dialog?.querySelectorAll(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    )
+    if (!focusableElements?.length) {
+      event.preventDefault()
+      dialog?.focus()
+      return
+    }
+
+    const first = focusableElements[0]
+    const last = focusableElements[focusableElements.length - 1]
+    if (event.shiftKey && (document.activeElement === first || !dialog.contains(document.activeElement))) {
+      event.preventDefault()
+      last.focus()
+    } else if (!event.shiftKey && (document.activeElement === last || !dialog.contains(document.activeElement))) {
+      event.preventDefault()
+      first.focus()
+    }
+  }
 
   async function handleSubmit(event) {
     event.preventDefault()
@@ -491,7 +552,15 @@ function TaskComposer({ onClose, onSubmit }) {
     <div className="modal-backdrop" onMouseDown={(event) => {
       if (event.target === event.currentTarget) onClose()
     }}>
-      <section aria-labelledby="composer-title" aria-modal="true" className="composer-modal" role="dialog">
+      <section
+        aria-labelledby="composer-title"
+        aria-modal="true"
+        className="composer-modal"
+        onKeyDown={handleDialogKeyDown}
+        ref={dialogRef}
+        role="dialog"
+        tabIndex={-1}
+      >
         <header className="composer-header">
           <div><span className="composer-overline">A NEW BEGINNING</span><h2 id="composer-title">Add a task</h2></div>
           <button className="icon-button" onClick={onClose} type="button" aria-label="Close dialog"><X size={18} /></button>
