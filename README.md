@@ -98,7 +98,7 @@ CodeZero was not used for any implementation work that I can verify. A prompt wa
 - The API model, routes, and validation are covered by the API test suite.
 - The frontend was exercised in a browser for task creation, search, today/upcoming/completed filters, completion, and deletion.
 - Lint, production build, and the API dependency audit were run locally.
-- The accessibility updates were linted and built; no screen-reader session or automated WCAG scan was performed.
+- The accessibility updates were statically reviewed, linted, and built; no rendered 320px viewport, screen-reader session, or automated WCAG scan was performed.
 
 ## Known limitations
 
